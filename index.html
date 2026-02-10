@@ -1,0 +1,214 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Character Counter + Frequency</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 580px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+
+    h1 {
+      text-align: center;
+      margin: 0 0 1.5rem;
+      font-size: 2.1rem;
+      letter-spacing: -0.5px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      resize: vertical;
+      font-size: 1.1rem;
+      background: rgba(255,255,255,0.15);
+      color: white;
+      outline: none;
+      transition: all 0.2s;
+      backdrop-filter: blur(4px);
+    }
+
+    textarea::placeholder {
+      color: rgba(255,255,255,0.6);
+    }
+
+    textarea:focus {
+      background: rgba(255,255,255,0.22);
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.25);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem;
+      margin: 1.5rem 0;
+      text-align: center;
+    }
+
+    .stat-box {
+      background: rgba(0,0,0,0.2);
+      padding: 1rem;
+      border-radius: 12px;
+    }
+
+    .stat-box.big {
+      grid-column: 1 / -1;
+      font-size: 2.4rem;
+      font-weight: bold;
+      padding: 1.4rem;
+    }
+
+    .char-frequency {
+      margin-top: 1.5rem;
+      background: rgba(0,0,0,0.15);
+      padding: 1.2rem;
+      border-radius: 12px;
+    }
+
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .char-item {
+      background: rgba(255,255,255,0.13);
+      padding: 8px 6px;
+      border-radius: 8px;
+      text-align: center;
+      font-family: 'Courier New', monospace;
+      font-size: 1.1rem;
+      transition: all 0.15s;
+    }
+
+    .char-item:hover {
+      background: rgba(255,255,255,0.25);
+      transform: translateY(-2px);
+    }
+
+    .char {
+      font-size: 1.4rem;
+      font-weight: bold;
+      display: block;
+    }
+
+    .count {
+      font-size: 0.9rem;
+      color: rgba(255,255,255,0.8);
+    }
+
+    .empty-message {
+      text-align: center;
+      color: rgba(255,255,255,0.7);
+      padding: 2rem 0;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Character Counter & Frequency</h1>
+
+  <textarea id="input" placeholder="Type or paste text here..."></textarea>
+
+  <div class="stats">
+    <div class="stat-box big" id="total">0</div>
+    <div class="stat-box">
+      <div>Characters <small>(no spaces)</small></div>
+      <div id="no-spaces">0</div>
+    </div>
+    <div class="stat-box">
+      <div>Words</div>
+      <div id="words">0</div>
+    </div>
+  </div>
+
+  <div class="char-frequency">
+    <h3>Character Frequency</h3>
+    <div id="frequency" class="char-grid"></div>
+    <div id="empty-msg" class="empty-message">Start typing to see character breakdown...</div>
+  </div>
+</div>
+
+<script>
+const textarea = document.getElementById('input');
+const totalEl = document.getElementById('total');
+const noSpacesEl = document.getElementById('no-spaces');
+const wordsEl = document.getElementById('words');
+const freqContainer = document.getElementById('frequency');
+const emptyMsg = document.getElementById('empty-msg');
+
+function updateStats() {
+  const text = textarea.value;
+  
+  // Basic counts
+  const total = text.length;
+  const noSpaces = text.replace(/\s+/g, '').length;
+  const words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+
+  totalEl.textContent = total;
+  noSpacesEl.textContent = noSpaces;
+  wordsEl.textContent = words;
+
+  // Character frequency
+  const freq = new Map();
+  
+  for (const char of text) {
+    if (char.trim() === '') continue; // skip pure whitespace
+    freq.set(char, (freq.get(char) || 0) + 1);
+  }
+
+  // Sort by count (desc) → then by character (asc)
+  const sorted = [...freq.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+  // Build HTML
+  if (sorted.length === 0) {
+    freqContainer.innerHTML = '';
+    emptyMsg.style.display = 'block';
+  } else {
+    emptyMsg.style.display = 'none';
+    freqContainer.innerHTML = sorted
+      .map(([char, count]) => `
+        <div class="char-item">
+          <span class="char">${char === ' ' ? '␣' : char}</span>
+          <span class="count">${count}</span>
+        </div>
+      `)
+      .join('');
+  }
+}
+
+textarea.addEventListener('input', updateStats);
+
+// Initial call (in case of pre-filled text)
+updateStats();
+</script>
+
+</body>
+</html>
